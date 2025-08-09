@@ -1,0 +1,17 @@
+{
+  "timestamp": "2025-01-08T10:30:00.000Z",
+  "portfolio_value": 10000.0,
+  "current_drawdown": 0.0,
+  "risk_level": "MEDIUM",
+  "open_positions": {},
+  "risk_summary": {
+    "portfolio_value": 10000.0,
+    "current_drawdown": 0.0,
+    "max_drawdown": 0.20,
+    "risk_score": 0.0,
+    "risk_level": "MEDIUM",
+    "open_positions": 0,
+    "max_positions": 5,
+    "daily_loss_limit": 0.05
+  }
+}

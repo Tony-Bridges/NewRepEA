@@ -1,0 +1,12 @@
+{
+  "timestamp": "2025-01-08T10:30:00.000Z",
+  "total_signals": 0,
+  "market_volatility": 0.0,
+  "risk_score": 0.0,
+  "best_strategy": "ml_hybrid",
+  "model_accuracy": 0.0,
+  "daily_pnl": 0.0,
+  "total_trades": 0,
+  "win_rate": 0.0,
+  "sharpe_ratio": 0.0
+}

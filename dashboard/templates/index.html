@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ML Trading Bot Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='style.css') }}" rel="stylesheet">
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-chart-line me-2"></i>ML Trading Bot
+            </a>
+            <div class="navbar-nav ms-auto">
+                <span class="navbar-text" id="system-status">
+                    <span class="status-indicator" id="status-dot"></span>
+                    <span id="status-text">Loading...</span>
+                </span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Dashboard -->
+    <div class="container-fluid mt-4">
+        <!-- Status Cards Row -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card status-card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h6 class="card-title text-muted">Portfolio Value</h6>
+                                <h3 class="mb-0" id="portfolio-value">$0.00</h3>
+                            </div>
+                            <div class="status-icon bg-primary">
+                                <i class="fas fa-wallet"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card status-card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h6 class="card-title text-muted">Daily P&L</h6>
+                                <h3 class="mb-0" id="daily-pnl">$0.00</h3>
+                            </div>
+                            <div class="status-icon bg-success">
+                                <i class="fas fa-chart-line"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card status-card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h6 class="card-title text-muted">Active Signals</h6>
+                                <h3 class="mb-0" id="active-signals">0</h3>
+                            </div>
+                            <div class="status-icon bg-info">
+                                <i class="fas fa-signal"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card status-card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h6 class="card-title text-muted">Risk Level</h6>
+                                <h3 class="mb-0" id="risk-level">MEDIUM</h3>
+                            </div>
+                            <div class="status-icon bg-warning">
+                                <i class="fas fa-exclamation-triangle"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="row mb-4">
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Portfolio Performance</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="performance-chart" style="height: 400px;"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Strategy Comparison</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="strategy-chart" style="height: 400px;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Trading Signals and Market Data -->
+        <div class="row mb-4">
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0">Active Trading Signals</h5>
+                        <span class="badge bg-primary" id="signals-count">0</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Symbol</th>
+                                        <th>Type</th>
+                                        <th>Strength</th>
+                                        <th>Strategy</th>
+                                        <th>Time</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="signals-table">
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted">No active signals</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Market Data</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Pair</th>
+                                        <th>Price</th>
+                                        <th>Change</th>
+                                        <th>RSI</th>
+                                        <th>Session</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="market-table">
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted">Loading market data...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ML Insights and Risk Analysis -->
+        <div class="row mb-4">
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">ML Model Insights</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-6">
+                                <div class="metric-item">
+                                    <span class="metric-label">Trend Accuracy</span>
+                                    <span class="metric-value" id="trend-accuracy">0%</span>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="metric-item">
+                                    <span class="metric-label">Signal Precision</span>
+                                    <span class="metric-value" id="signal-precision">0%</span>
+                                </div>
+                            </div>
+                        </div>
+                        <hr>
+                        <h6>Feature Importance</h6>
+                        <div id="feature-importance">
+                            <div class="text-muted">Loading...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Risk Analysis</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="risk-score-container mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span>Current Risk Score</span>
+                                <span id="risk-score-value">0.0</span>
+                            </div>
+                            <div class="progress">
+                                <div class="progress-bar" id="risk-score-bar" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <div class="risk-metrics">
+                            <div class="row text-center">
+                                <div class="col-6">
+                                    <small class="text-muted">VaR 95%</small>
+                                    <div id="var-95">0%</div>
+                                </div>
+                                <div class="col-6">
+                                    <small class="text-muted">Max Drawdown</small>
+                                    <div id="max-drawdown">0%</div>
+                                </div>
+                            </div>
+                        </div>
+                        <hr>
+                        <h6>Recommendations</h6>
+                        <ul id="risk-recommendations" class="list-unstyled">
+                            <li class="text-muted">Loading recommendations...</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Federated Learning and Alerts -->
+        <div class="row mb-4">
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Federated Learning</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row text-center mb-3">
+                            <div class="col-4">
+                                <div class="fl-metric">
+                                    <div class="fl-metric-value" id="fl-sources">0</div>
+                                    <div class="fl-metric-label">Sources</div>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="fl-metric">
+                                    <div class="fl-metric-value" id="fl-consensus">0%</div>
+                                    <div class="fl-metric-label">Consensus</div>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="fl-metric">
+                                    <div class="fl-metric-value" id="fl-stability">0%</div>
+                                    <div class="fl-metric-label">Stability</div>
+                                </div>
+                            </div>
+                        </div>
+                        <h6>Source Weights</h6>
+                        <div id="source-weights">
+                            <div class="text-muted">Loading...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0">Recent Alerts</h5>
+                        <button class="btn btn-sm btn-outline-primary" onclick="refreshAlerts()">
+                            <i class="fas fa-refresh"></i>
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div id="alerts-container">
+                            <div class="text-center text-muted">No alerts</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Dashboard JavaScript -->
+    <script>
+        // Auto-refresh interval (30 seconds)
+        const REFRESH_INTERVAL = 30000;
+        
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            loadDashboardData();
+            setInterval(loadDashboardData, REFRESH_INTERVAL);
+        });
+        
+        // Load all dashboard data
+        async function loadDashboardData() {
+            try {
+                await Promise.all([
+                    loadCurrentStatus(),
+                    loadSignals(),
+                    loadRiskMetrics(),
+                    loadPerformanceChart(),
+                    loadStrategyComparison(),
+                    loadMLPredictions(),
+                    loadRiskAnalysis(),
+                    loadMarketData(),
+                    loadAlerts(),
+                    loadFederatedLearning()
+                ]);
+                updateSystemStatus(true);
+            } catch (error) {
+                console.error('Error loading dashboard data:', error);
+                updateSystemStatus(false);
+            }
+        }
+        
+        // Load current status
+        async function loadCurrentStatus() {
+            try {
+                const response = await fetch('/api/current_status');
+                const data = await response.json();
+                
+                document.getElementById('portfolio-value').textContent = `$${data.portfolio_value?.toLocaleString() || '0.00'}`;
+                document.getElementById('daily-pnl').textContent = `$${data.daily_pnl?.toLocaleString() || '0.00'}`;
+                document.getElementById('active-signals').textContent = data.signals_count || '0';
+                document.getElementById('risk-level').textContent = data.risk_level || 'MEDIUM';
+                
+                // Update risk level color
+                const riskElement = document.getElementById('risk-level');
+                riskElement.className = `mb-0 ${getRiskLevelClass(data.risk_level)}`;
+                
+            } catch (error) {
+                console.error('Error loading current status:', error);
+            }
+        }
+        
+        // Load trading signals
+        async function loadSignals() {
+            try {
+                const response = await fetch('/api/signals');
+                const data = await response.json();
+                
+                const signals = data.signals || [];
+                const tableBody = document.getElementById('signals-table');
+                document.getElementById('signals-count').textContent = signals.length;
+                
+                if (signals.length === 0) {
+                    tableBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">No active signals</td></tr>';
+                    return;
+                }
+                
+                tableBody.innerHTML = signals.map(signal => `
+                    <tr>
+                        <td><strong>${signal.symbol}</strong></td>
+                        <td><span class="badge ${signal.type === 'BUY' ? 'bg-success' : 'bg-danger'}">${signal.type}</span></td>
+                        <td>${(signal.strength * 100).toFixed(0)}%</td>
+                        <td>${signal.strategy}</td>
+                        <td>${new Date(signal.timestamp).toLocaleTimeString()}</td>
+                    </tr>
+                `).join('');
+                
+            } catch (error) {
+                console.error('Error loading signals:', error);
+            }
+        }
+        
+        // Load performance chart
+        async function loadPerformanceChart() {
+            try {
+                const response = await fetch('/api/performance_chart');
+                const chartData = await response.json();
+                
+                if (chartData.error) {
+                    console.error('Performance chart error:', chartData.error);
+                    return;
+                }
+                
+                Plotly.newPlot('performance-chart', chartData.data, chartData.layout, {responsive: true});
+                
+            } catch (error) {
+                console.error('Error loading performance chart:', error);
+            }
+        }
+        
+        // Load strategy comparison
+        async function loadStrategyComparison() {
+            try {
+                const response = await fetch('/api/strategy_comparison');
+                const chartData = await response.json();
+                
+                if (chartData.error) {
+                    console.error('Strategy comparison error:', chartData.error);
+                    return;
+                }
+                
+                Plotly.newPlot('strategy-chart', chartData.data, chartData.layout, {responsive: true});
+                
+            } catch (error) {
+                console.error('Error loading strategy comparison:', error);
+            }
+        }
+        
+        // Load ML predictions
+        async function loadMLPredictions() {
+            try {
+                const response = await fetch('/api/ml_predictions');
+                const data = await response.json();
+                
+                document.getElementById('trend-accuracy').textContent = `${(data.trend_accuracy * 100).toFixed(0)}%`;
+                document.getElementById('signal-precision').textContent = `${(data.signal_precision * 100).toFixed(0)}%`;
+                
+                // Display feature importance
+                const featureContainer = document.getElementById('feature-importance');
+                if (data.feature_importance) {
+                    featureContainer.innerHTML = Object.entries(data.feature_importance)
+                        .sort(([,a], [,b]) => b - a)
+                        .slice(0, 5)
+                        .map(([feature, importance]) => `
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <small>${feature}</small>
+                                <div class="progress flex-grow-1 mx-2" style="height: 8px;">
+                                    <div class="progress-bar bg-info" style="width: ${importance * 100}%"></div>
+                                </div>
+                                <small>${(importance * 100).toFixed(0)}%</small>
+                            </div>
+                        `).join('');
+                }
+                
+            } catch (error) {
+                console.error('Error loading ML predictions:', error);
+            }
+        }
+        
+        // Load risk analysis
+        async function loadRiskAnalysis() {
+            try {
+                const response = await fetch('/api/risk_analysis');
+                const data = await response.json();
+                
+                const riskScore = data.current_risk_score || 0;
+                document.getElementById('risk-score-value').textContent = riskScore.toFixed(2);
+                document.getElementById('risk-score-bar').style.width = `${riskScore * 100}%`;
+                document.getElementById('risk-score-bar').className = `progress-bar ${getRiskProgressClass(riskScore)}`;
+                
+                document.getElementById('var-95').textContent = `${data.var_95}%`;
+                document.getElementById('max-drawdown').textContent = `${data.max_drawdown}%`;
+                
+                // Load recommendations
+                const recommendations = data.recommendations || [];
+                document.getElementById('risk-recommendations').innerHTML = 
+                    recommendations.map(rec => `<li><i class="fas fa-info-circle text-info me-1"></i>${rec}</li>`).join('');
+                
+            } catch (error) {
+                console.error('Error loading risk analysis:', error);
+            }
+        }
+        
+        // Load market data
+        async function loadMarketData() {
+            try {
+                const response = await fetch('/api/market_data');
+                const data = await response.json();
+                
+                const tableBody = document.getElementById('market-table');
+                
+                if (Object.keys(data).length === 0) {
+                    tableBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">No market data available</td></tr>';
+                    return;
+                }
+                
+                tableBody.innerHTML = Object.entries(data).map(([symbol, info]) => `
+                    <tr>
+                        <td><strong>${symbol}</strong></td>
+                        <td>${info.price}</td>
+                        <td class="${info.change >= 0 ? 'text-success' : 'text-danger'}">
+                            ${info.change >= 0 ? '+' : ''}${info.change_pct.toFixed(2)}%
+                        </td>
+                        <td>${info.rsi.toFixed(1)}</td>
+                        <td>${info.session}</td>
+                    </tr>
+                `).join('');
+                
+            } catch (error) {
+                console.error('Error loading market data:', error);
+            }
+        }
+        
+        // Load alerts
+        async function loadAlerts() {
+            try {
+                const response = await fetch('/api/alerts');
+                const alerts = await response.json();
+                
+                const container = document.getElementById('alerts-container');
+                
+                if (alerts.length === 0) {
+                    container.innerHTML = '<div class="text-center text-muted">No alerts</div>';
+                    return;
+                }
+                
+                container.innerHTML = alerts.slice(0, 5).map(alert => `
+                    <div class="alert alert-${getAlertClass(alert.type)} alert-dismissible fade show py-2 mb-2">
+                        <div class="d-flex align-items-center">
+                            <i class="fas ${getAlertIcon(alert.type)} me-2"></i>
+                            <div class="flex-grow-1">
+                                <div class="fw-bold">${alert.message}</div>
+                                <small class="text-muted">${new Date(alert.timestamp).toLocaleString()}</small>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+                
+            } catch (error) {
+                console.error('Error loading alerts:', error);
+            }
+        }
+        
+        // Load federated learning info
+        async function loadFederatedLearning() {
+            try {
+                const response = await fetch('/api/federated_learning');
+                const data = await response.json();
+                
+                document.getElementById('fl-sources').textContent = data.active_sources || 0;
+                document.getElementById('fl-consensus').textContent = `${(data.consensus_strength * 100).toFixed(0)}%`;
+                document.getElementById('fl-stability').textContent = `${(data.prediction_stability * 100).toFixed(0)}%`;
+                
+                // Display source weights
+                const weightsContainer = document.getElementById('source-weights');
+                if (data.source_weights) {
+                    weightsContainer.innerHTML = Object.entries(data.source_weights).map(([source, weight]) => `
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <small>${source}</small>
+                            <div class="progress flex-grow-1 mx-2" style="height: 8px;">
+                                <div class="progress-bar bg-primary" style="width: ${weight * 100}%"></div>
+                            </div>
+                            <small>${(weight * 100).toFixed(0)}%</small>
+                        </div>
+                    `).join('');
+                }
+                
+            } catch (error) {
+                console.error('Error loading federated learning info:', error);
+            }
+        }
+        
+        // Helper functions
+        function getRiskLevelClass(riskLevel) {
+            switch (riskLevel) {
+                case 'LOW': return 'text-success';
+                case 'HIGH': return 'text-danger';
+                default: return 'text-warning';
+            }
+        }
+        
+        function getRiskProgressClass(riskScore) {
+            if (riskScore < 0.3) return 'bg-success';
+            if (riskScore < 0.7) return 'bg-warning';
+            return 'bg-danger';
+        }
+        
+        function getAlertClass(type) {
+            switch (type) {
+                case 'SUCCESS': return 'success';
+                case 'WARNING': return 'warning';
+                case 'ERROR': return 'danger';
+                default: return 'info';
+            }
+        }
+        
+        function getAlertIcon(type) {
+            switch (type) {
+                case 'SUCCESS': return 'fa-check-circle';
+                case 'WARNING': return 'fa-exclamation-triangle';
+                case 'ERROR': return 'fa-exclamation-circle';
+                default: return 'fa-info-circle';
+            }
+        }
+        
+        function updateSystemStatus(isActive) {
+            const statusDot = document.getElementById('status-dot');
+            const statusText = document.getElementById('status-text');
+            
+            if (isActive) {
+                statusDot.className = 'status-indicator active';
+                statusText.textContent = 'System Active';
+            } else {
+                statusDot.className = 'status-indicator inactive';
+                statusText.textContent = 'System Error';
+            }
+        }
+        
+        function refreshAlerts() {
+            loadAlerts();
+        }
+        
+        // Load risk metrics
+        async function loadRiskMetrics() {
+            // This is called by loadDashboardData but can be separate if needed
+        }
+    </script>
+</body>
+</html>
