@@ -1,0 +1,480 @@
+//+------------------------------------------------------------------+
+//|                                                  solarwinds2.mq4 |
+//|                                  Copyright 2025, MetaQuotes Ltd. |
+//|                                             https://www.mql5.com |
+//+------------------------------------------------------------------+
+#property copyright "Copyright 2025, MetaQuotes Ltd."
+#property link      "https://www.mql5.com"
+#property version   "1.00"
+#property strict
+//+------------------------------------------------------------------+
+//| Expert initialization function                                   |
+//+------------------------------------------------------------------+
+int OnInit()
+  {
+//--- create timer
+   EventSetTimer(60);
+   
+//---
+   return(INIT_SUCCEEDED);
+  }
+//+------------------------------------------------------------------+
+//| Expert deinitialization function                                 |
+//+------------------------------------------------------------------+
+void OnDeinit(const int reason)
+  {
+//--- destroy timer
+   EventKillTimer();
+   
+  }
+//+------------------------------------------------------------------+
+//| Expert tick function                                             |
+//+------------------------------------------------------------------+
+void OnTick()
+  {
+//---
+   
+  }
+//+------------------------------------------------------------------+
+//| Timer function                                                   |
+//+------------------------------------------------------------------+
+void OnTimer()
+  {
+//---
+   
+  }
+//+------------------------------------------------------------------+
+//| Tester function                                                  |
+//+------------------------------------------------------------------+
+double OnTester()
+  {
+//---
+   double ret=0.0;
+//---
+
+//---
+   return(ret);
+  }
+//+------------------------------------------------------------------+
+//| ChartEvent function                                              |
+//+------------------------------------------------------------------+
+void OnChartEvent(const int id,
+                  const long &lparam,
+                  const double &dparam,
+                  const string &sparam)
+  {
+//---
+   
+  }
+//+------------------------------------------------------------------+
+//+------------------------------------------------------------------+
+//|                                                      SolarwindsEA.mq4 |
+//|                                  Copyright 2025, MetaQuotes Ltd. |
+//|                                             https://www.mql5.com |
+//+------------------------------------------------------------------+
+#property copyright "Copyright 2025, MetaQuotes Ltd."
+#property link      "https://www.mql5.com"
+#property version   "1.00"
+#property strict
+
+//--- Input Parameters
+input int      MagicNumber = 12345;       // Unique identifier for this EA
+input double   LotSize = 0.1;             // Fixed lot size to trade
+input int      StopLoss = 50;             // Stop loss in points
+input int      TakeProfit = 100;          // Take profit in points
+input int      Slippage = 3;              // Allowed slippage in points
+input bool     UseTrailingStop = true;    // Enable trailing stop
+input int      TrailingStopDistance = 30; // Trailing stop distance
+input int      TrailingStep = 5;          // Trailing step size
+input string   IndicatorName = "Solarwinds"; // Name of the indicator to watch
+
+//--- Global Variables
+int buyBuffer = 0;    // Buffer index for buy signals (green)
+int sellBuffer = 1;   // Buffer index for sell signals (red)
+datetime lastTradeTime = 0;
+
+//+------------------------------------------------------------------+
+//| Expert initialization function                                   |
+//+------------------------------------------------------------------+
+int OnInit()
+{
+   //--- Check input parameters
+   if(LotSize <= 0 || StopLoss < 0 || TakeProfit < 0)
+   {
+      Print("Invalid input parameters!");
+      return(INIT_PARAMETERS_INCORRECT);
+   }
+   
+   //--- Try to get buffer indices from the indicator
+   buyBuffer = 0;  // Typically the first buffer (green)
+   sellBuffer = 1; // Typically the second buffer (red)
+   
+   Print("Solarwinds EA initialized successfully");
+   Print("Watching indicator: ", IndicatorName, " - Buy buffer: ", buyBuffer, " Sell buffer: ", sellBuffer);
+   
+   return(INIT_SUCCEEDED);
+}
+
+//+------------------------------------------------------------------+
+//| Expert deinitialization function                                 |
+//+------------------------------------------------------------------+
+void OnDeinit(const int reason)
+{
+   Print("Solarwinds EA deinitialized with reason code: ", reason);
+}
+
+//+------------------------------------------------------------------+
+//| Expert tick function                                             |
+//+------------------------------------------------------------------+
+void OnTick()
+{
+   //--- Don't trade if it's not a new bar (optional)
+   if(!IsNewBar()) return;
+   
+   //--- Check for trading signals
+   CheckForSignal();
+   
+   //--- Manage open positions
+   ManagePositions();
+}
+
+//+------------------------------------------------------------------+
+//| Check for trading signals from the indicator                     |
+//+------------------------------------------------------------------+
+void CheckForSignal()
+{
+   //--- Get values from the indicator buffers
+   double buySignal = iCustom(NULL, 0, IndicatorName, buyBuffer, 1);  // Previous bar value
+   double sellSignal = iCustom(NULL, 0, IndicatorName, sellBuffer, 1); // Previous bar value
+   
+   //--- Check if we have a valid buy signal (green)
+   if(buySignal != EMPTY_VALUE && buySignal != 0)
+   {
+      //--- Close any existing sell orders first
+      CloseAllOrders(OP_SELL);
+      
+      //--- Open buy order if we don't already have one
+      if(OrdersTotal() == 0 || !HasOrder(OP_BUY))
+      {
+         OpenTrade(OP_BUY);
+      }
+   }
+   //--- Check if we have a valid sell signal (red)
+   else if(sellSignal != EMPTY_VALUE && sellSignal != 0)
+   {
+      //--- Close any existing buy orders first
+      CloseAllOrders(OP_BUY);
+      
+      //--- Open sell order if we don't already have one
+      if(OrdersTotal() == 0 || !HasOrder(OP_SELL))
+      {
+         OpenTrade(OP_SELL);
+      }
+   }
+}
+
+//+------------------------------------------------------------------+
+//| Open a trade order                                               |
+//+------------------------------------------------------------------+
+void OpenTrade(int cmd)
+{
+   double price, sl, tp;
+   string comment;
+   
+   if(cmd == OP_BUY)
+   {
+      price = Ask;
+      sl = StopLoss > 0 ? price - StopLoss * _Point : 0;
+      tp = TakeProfit > 0 ? price + TakeProfit * _Point : 0;
+      comment = "SolarwindsEA Buy (Green Signal)";
+   }
+   else // OP_SELL
+   {
+      price = Bid;
+      sl = StopLoss > 0 ? price + StopLoss * _Point : 0;
+      tp = TakeProfit > 0 ? price - TakeProfit * _Point : 0;
+      comment = "SolarwindsEA Sell (Red Signal)";
+   }
+   
+   if(OrderSend(_Symbol, cmd, LotSize, price, Slippage, sl, tp, comment, MagicNumber, 0, Blue) < 0)
+   {
+      Print("OrderSend failed with error #", GetLastError());
+   }
+   else
+   {
+      lastTradeTime = TimeCurrent();
+   }
+}
+
+//+------------------------------------------------------------------+
+//| Close all orders of specified type                               |
+//+------------------------------------------------------------------+
+void CloseAllOrders(int cmd)
+{
+   for(int i = OrdersTotal()-1; i >= 0; i--)
+   {
+      if(OrderSelect(i, SELECT_BY_POS, MODE_TRADES))
+      {
+         if(OrderMagicNumber() == MagicNumber && 
+            OrderSymbol() == _Symbol && 
+            OrderType() == cmd)
+         {
+            double price = cmd == OP_BUY ? Bid : Ask;
+            if(!OrderClose(OrderTicket(), OrderLots(), price, Slippage, White))
+            {
+               Print("Failed to close order. Error: ", GetLastError());
+            }
+         }
+      }
+   }
+}
+
+//+------------------------------------------------------------------+
+//| Check if we already have an order of specified type              |
+//+------------------------------------------------------------------+
+bool HasOrder(int cmd)
+{
+   for(int i = 0; i < OrdersTotal(); i++)
+   {
+      if(OrderSelect(i, SELECT_BY_POS, MODE_TRADES))
+      {
+         if(OrderMagicNumber() == MagicNumber && 
+            OrderSymbol() == _Symbol && 
+            OrderType() == cmd)
+         {
+            return true;
+         }
+      }
+   }
+   return false;
+}
+
+//+------------------------------------------------------------------+
+//| Manage open orders (trailing stop)                               |
+//+------------------------------------------------------------------+
+void ManagePositions()
+{
+   if(!UseTrailingStop || OrdersTotal() == 0) return;
+   
+   for(int i = 0; i < OrdersTotal(); i++)
+   {
+      if(OrderSelect(i, SELECT_BY_POS, MODE_TRADES))
+      {
+         if(OrderMagicNumber() != MagicNumber || OrderSymbol() != _Symbol) continue;
+         
+         double currentStop = OrderStopLoss();
+         double currentPrice = OrderType() == OP_BUY ? Bid : Ask;
+         double openPrice = OrderOpenPrice();
+         int cmd = OrderType();
+         
+         if(cmd == OP_BUY)
+         {
+            double newStop = currentPrice - TrailingStopDistance * _Point;
+            if(newStop > currentStop && newStop > openPrice)
+            {
+               if(!OrderModify(OrderTicket(), OrderOpenPrice(), newStop, OrderTakeProfit(), 0, Blue))
+               {
+                  Print("Failed to modify buy order stop loss. Error: ", GetLastError());
+               }
+            }
+         }
+         else if(cmd == OP_SELL)
+         {
+            double newStop = currentPrice + TrailingStopDistance * _Point;
+            if((newStop < currentStop || currentStop == 0) && newStop < openPrice)
+            {
+               if(!OrderModify(OrderTicket(), OrderOpenPrice(), newStop, OrderTakeProfit(), 0, Red))
+               {
+                  Print("Failed to modify sell order stop loss. Error: ", GetLastError());
+               }
+            }
+         }
+      }
+   }
+}
+
+//+------------------------------------------------------------------+
+//| Check if this is a new bar                                       |
+//+------------------------------------------------------------------+
+bool IsNewBar()
+{
+   static datetime lastBarTime = 0;
+   datetime currentBarTime = iTime(NULL, 0, 0);
+   
+   if(lastBarTime != currentBarTime)
+   {
+      lastBarTime = currentBarTime;
+      return true;
+   }
+   return false;
+}//+------------------------------------------------------------------+
+//|                                                      SolarwindsEA.mq4 |
+//|                                  Copyright 2025, MetaQuotes Ltd. |
+//|                                             https://www.mql5.com |
+//+------------------------------------------------------------------+
+#property copyright "Copyright 2025, MetaQuotes Ltd."
+#property link      "https://www.mql5.com"
+#property version   "1.00"
+#property strict
+
+//--- Input Parameters
+input int      MagicNumber = 12345;
+input double   LotSize = 0.1;
+input int      StopLoss = 50;
+input int      TakeProfit = 100;
+input int      Slippage = 3;
+input bool     UseTrailingStop = true;
+input int      TrailingStopDistance = 30;
+input int      TrailingStep = 5;
+input string   IndicatorName = "Solarwinds";
+
+//--- Global Variables
+int buyBuffer = 0;
+int sellBuffer = 1;
+datetime lastTradeTime = 0;
+
+//+------------------------------------------------------------------+
+//| Expert initialization function                                   |
+//+------------------------------------------------------------------+
+int OnInit()
+{
+   //--- Check input parameters
+   if(LotSize <= 0 || StopLoss < 0 || TakeProfit < 0)
+   {
+      Print("Invalid input parameters!");
+      return(INIT_PARAMETERS_INCORRECT);
+   }
+   
+   Print("Solarwinds EA initialized successfully");
+   return(INIT_SUCCEEDED);
+}
+
+//+------------------------------------------------------------------+
+//| Expert deinitialization function                                 |
+//+------------------------------------------------------------------+
+void OnDeinit(const int reason)
+{
+   Print("Solarwinds EA deinitialized with reason code: ", reason);
+}
+
+//+------------------------------------------------------------------+
+//| Expert tick function                                             |
+//+------------------------------------------------------------------+
+void OnTick()
+{
+   if(!IsNewBar()) return;
+   CheckForSignal();
+   ManagePositions();
+}
+
+//+------------------------------------------------------------------+
+//| Custom functions (make sure these aren't duplicates either)      |
+//+------------------------------------------------------------------+
+bool IsNewBar()
+{
+   static datetime lastBarTime = 0;
+   datetime currentBarTime = iTime(NULL, 0, 0);
+   
+   if(lastBarTime != currentBarTime)
+   {
+      lastBarTime = currentBarTime;
+      return true;
+   }
+   return false;
+}
+
+void CheckForSignal()
+{
+   double buySignal = iCustom(NULL, 0, IndicatorName, buyBuffer, 1);
+   double sellSignal = iCustom(NULL, 0, IndicatorName, sellBuffer, 1);
+   
+   if(buySignal != EMPTY_VALUE && buySignal != 0)
+   {
+      CloseAllOrders(OP_SELL);
+      if(OrdersTotal() == 0 || !HasOrder(OP_BUY))
+         OpenTrade(OP_BUY);
+   }
+   else if(sellSignal != EMPTY_VALUE && sellSignal != 0)
+   {
+      CloseAllOrders(OP_BUY);
+      if(OrdersTotal() == 0 || !HasOrder(OP_SELL))
+         OpenTrade(OP_SELL);
+   }
+}
+
+void OpenTrade(int cmd)
+{
+   double price = (cmd == OP_BUY) ? Ask : Bid;
+   double sl = (cmd == OP_BUY) ? price - StopLoss * _Point : price + StopLoss * _Point;
+   double tp = (cmd == OP_BUY) ? price + TakeProfit * _Point : price - TakeProfit * _Point;
+   
+   if(OrderSend(_Symbol, cmd, LotSize, price, Slippage, sl, tp, "", MagicNumber, 0, clrNONE) < 0)
+      Print("OrderSend failed with error #", GetLastError());
+   else
+      lastTradeTime = TimeCurrent();
+}
+
+void CloseAllOrders(int cmd)
+{
+   for(int i = OrdersTotal()-1; i >= 0; i--)
+   {
+      if(OrderSelect(i, SELECT_BY_POS, MODE_TRADES))
+      {
+         if(OrderMagicNumber() == MagicNumber && OrderSymbol() == _Symbol && OrderType() == cmd)
+         {
+            if(!OrderClose(OrderTicket(), OrderLots(), (cmd == OP_BUY) ? Bid : Ask, Slippage, clrNONE))
+               Print("Failed to close order. Error: ", GetLastError());
+         }
+      }
+   }
+}
+
+bool HasOrder(int cmd)
+{
+   for(int i = 0; i < OrdersTotal(); i++)
+   {
+      if(OrderSelect(i, SELECT_BY_POS, MODE_TRADES))
+      {
+         if(OrderMagicNumber() == MagicNumber && OrderSymbol() == _Symbol && OrderType() == cmd)
+            return true;
+      }
+   }
+   return false;
+}
+
+void ManagePositions()
+{
+   if(!UseTrailingStop || OrdersTotal() == 0) return;
+   
+   for(int i = 0; i < OrdersTotal(); i++)
+   {
+      if(OrderSelect(i, SELECT_BY_POS, MODE_TRADES))
+      {
+         if(OrderMagicNumber() != MagicNumber || OrderSymbol() != _Symbol) continue;
+         
+         int cmd = OrderType();
+         double currentStop = OrderStopLoss();
+         double currentPrice = (cmd == OP_BUY) ? Bid : Ask;
+         double openPrice = OrderOpenPrice();
+         
+         if(cmd == OP_BUY)
+         {
+            double newStop = currentPrice - TrailingStopDistance * _Point;
+            if(newStop > currentStop && newStop > openPrice)
+            {
+               if(!OrderModify(OrderTicket(), openPrice, newStop, OrderTakeProfit(), 0, clrNONE))
+                  Print("Failed to modify buy order. Error: ", GetLastError());
+            }
+         }
+         else if(cmd == OP_SELL)
+         {
+            double newStop = currentPrice + TrailingStopDistance * _Point;
+            if((newStop < currentStop || currentStop == 0) && newStop < openPrice)
+            {
+               if(!OrderModify(OrderTicket(), openPrice, newStop, OrderTakeProfit(), 0, clrNONE))
+                  Print("Failed to modify sell order. Error: ", GetLastError());
+            }
+         }
+      }
+   }
+}
