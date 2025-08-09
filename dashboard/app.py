@@ -9,6 +9,7 @@ from datetime import datetime, timedelta
 import os
 import logging
 from flask import Flask, render_template, jsonify, request
+from mt5_routes import mt5_bp
 
 # Visualization imports
 import plotly
@@ -17,6 +18,9 @@ import plotly.express as px
 from plotly.subplots import make_subplots
 
 app = Flask(__name__)
+
+# Register MT5 Blueprint
+app.register_blueprint(mt5_bp)
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
@@ -30,6 +34,11 @@ LOG_FILE = 'logs/trading.log'
 def dashboard():
     """Main dashboard page"""
     return render_template('index.html')
+
+@app.route('/mt5')
+def mt5_trading():
+    """MT5 Trading page"""
+    return render_template('mt5_trading.html')
 
 @app.route('/api/current_status')
 def get_current_status():

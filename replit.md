@@ -1,8 +1,10 @@
 # Overview
 
-The ML Trading Bot is a comprehensive automated trading system that combines machine learning predictions with federated learning simulation to generate forex trading signals. The system features a multi-layered architecture with an ML engine for data analysis and prediction, a web-based dashboard for monitoring and visualization, and sophisticated risk management capabilities. The bot collects market data from yfinance and fallback sources, applies multiple trading strategies including the integrated Solarwinds strategy and 3-way moving average crossover, and provides real-time performance metrics through an intuitive Flask-based dashboard running on port 5000.
+The ML Trading Bot is a comprehensive automated trading system that combines machine learning predictions with federated learning simulation to generate forex trading signals. The system features a multi-layered architecture with an ML engine for data analysis and prediction, a web-based dashboard for monitoring and visualization, and sophisticated risk management capabilities. The bot collects market data from yfinance and fallback sources, applies multiple trading strategies including the integrated Solarwinds strategy, 3-way moving average crossover, breakout, mean reversion, support/resistance, pullback, and scalping strategies, and provides real-time performance metrics through an intuitive Flask-based dashboard running on port 5000.
 
-**Status**: Fully operational and deployed (August 2025)
+**Latest Enhancement**: Complete MetaTrader 5 integration with real-time trading capabilities, advanced strategy collection, position management, and comprehensive risk controls (August 2025)
+
+**Status**: Fully operational and deployed with MT5 trading capabilities
 
 # User Preferences
 
@@ -31,6 +33,23 @@ All models use standardized feature scaling and support model persistence throug
 
 **Federated Learning Simulation**: Simulates distributed learning by creating multiple data perspectives and model variants, then aggregating predictions using weighted consensus. This approach aims to improve prediction reliability by combining diverse model viewpoints.
 
+**Advanced Strategy Collection**: Comprehensive trading strategy library including:
+- Trend Following: 3-way EMA crossover with pullback entries
+- Breakout: Range breakout with volume confirmation
+- Mean Reversion: Bollinger Bands and RSI-based mean reversion
+- Support/Resistance: Price action rejection at key levels
+- Pullback: Fibonacci-based trend continuation entries
+- Scalping: High-frequency momentum trades
+Each strategy includes full technical analysis with manual indicator calculations.
+
+**MT5 Trading Engine**: Real-time MetaTrader 5 integration featuring:
+- Automated signal processing and order execution
+- Position sizing based on risk percentage
+- Stop loss and take profit management
+- Trading hours and market selection controls
+- Performance tracking and trade history
+- Risk management with margin and drawdown limits
+
 **Strategy Analysis Framework**: Implements multiple trading strategies including moving average crossovers, breakout patterns, and ML-hybrid approaches. The system dynamically selects the best-performing strategy based on historical performance metrics.
 
 **Risk Management Layer**: Comprehensive risk controls including:
@@ -39,6 +58,7 @@ All models use standardized feature scaling and support model persistence throug
 - Daily loss limits
 - Correlation analysis to prevent over-exposure
 - Volatility-based position adjustments
+- Real-time margin monitoring
 
 ## Dashboard Architecture
 
@@ -47,6 +67,15 @@ All models use standardized feature scaling and support model persistence throug
 **Visualization Strategy**: Uses Plotly.js for interactive charts and graphs, enabling dynamic updates without page refreshes. Bootstrap provides responsive UI components for mobile and desktop compatibility.
 
 **Real-time Updates**: Implements client-side polling to fetch updated trading signals, performance metrics, and system status at regular intervals.
+
+**MT5 Trading Dashboard**: Dedicated real-time trading interface with:
+- Market selection and configuration panel
+- Live position monitoring and management
+- Active orders and signal tracking
+- Strategy performance analytics
+- Risk metrics and margin monitoring
+- Trade history with detailed execution records
+- Real-time P&L and portfolio tracking
 
 ## Data Flow Architecture
 

@@ -12,6 +12,13 @@ from datetime import datetime, timedelta
 from data_collector import DataCollector
 from ml_models import MLPredictor
 from strategy_analyzer import StrategyAnalyzer
+try:
+    from strategy_collection import AdvancedStrategyCollection
+    from mt5_integration import MT5TradingEngine, RealTimeDataManager
+    MT5_AVAILABLE = True
+except ImportError as e:
+    print(f"MT5 integration not available: {e}")
+    MT5_AVAILABLE = False
 from risk_manager import RiskManager
 from federated_learning import FederatedLearning
 
@@ -37,6 +44,16 @@ class MLTradingEngine:
         self.strategy_analyzer = StrategyAnalyzer()
         self.risk_manager = RiskManager()
         self.federated_learning = FederatedLearning()
+        
+        # Initialize MT5 components if available
+        if MT5_AVAILABLE:
+            self.mt5_engine = MT5TradingEngine()
+            self.real_time_manager = RealTimeDataManager(self.mt5_engine)
+            self.advanced_strategies = AdvancedStrategyCollection()
+        else:
+            self.mt5_engine = None
+            self.real_time_manager = None
+            self.advanced_strategies = None
         
         # Shared data paths
         self.signals_path = 'shared/signals.json'
@@ -82,6 +99,32 @@ class MLTradingEngine:
             
             # 7. Update performance metrics
             self.update_performance_metrics(risk_adjusted_signals, market_data)
+            
+            # 8. Advanced MT5 integration if available
+            if self.mt5_engine:
+                logger.info("Running MT5 trading cycle...")
+                try:
+                    # Generate advanced strategy signals
+                    for symbol, settings in self.mt5_engine.market_settings.items():
+                        if settings.enabled:
+                            try:
+                                signals_advanced = self.advanced_strategies.analyze_all_strategies(
+                                    settings.symbol, [settings.timeframe]
+                                )
+                                
+                                # Process signals through MT5 engine
+                                for signal in signals_advanced:
+                                    order = self.mt5_engine.process_trade_signal(signal)
+                                    if order:
+                                        logger.info(f"MT5 order created: {order.symbol} {order.order_type}")
+                            except Exception as e:
+                                logger.error(f"Error in MT5 processing for {symbol}: {e}")
+                    
+                    # Update positions and save trading data
+                    self.mt5_engine.update_positions_with_current_prices()
+                    self.mt5_engine.save_trading_data()
+                except Exception as e:
+                    logger.error(f"Error in MT5 integration: {e}")
             
             logger.info("Analysis cycle completed successfully")
             
