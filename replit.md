@@ -1,6 +1,8 @@
 # Overview
 
-The ML Trading Bot is a comprehensive automated trading system that combines machine learning predictions with federated learning simulation to generate forex trading signals. The system features a multi-layered architecture with an ML engine for data analysis and prediction, a web-based dashboard for monitoring and visualization, and sophisticated risk management capabilities. The bot collects market data from multiple sources, applies various trading strategies, and provides real-time performance metrics through an intuitive Flask-based dashboard.
+The ML Trading Bot is a comprehensive automated trading system that combines machine learning predictions with federated learning simulation to generate forex trading signals. The system features a multi-layered architecture with an ML engine for data analysis and prediction, a web-based dashboard for monitoring and visualization, and sophisticated risk management capabilities. The bot collects market data from yfinance and fallback sources, applies multiple trading strategies including the integrated Solarwinds strategy and 3-way moving average crossover, and provides real-time performance metrics through an intuitive Flask-based dashboard running on port 5000.
+
+**Status**: Fully operational and deployed (August 2025)
 
 # User Preferences
 
