@@ -1,0 +1,11 @@
+{
+  "BTCUSD": {
+    "symbol": "BTC-USD",
+    "timeframe": "1h",
+    "enabled": true,
+    "max_positions": 1,
+    "risk_percent": 2,
+    "min_rr_ratio": 1.5,
+    "max_spread": 10
+  }
+}

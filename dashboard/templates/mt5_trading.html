@@ -122,6 +122,9 @@
                             <li class="nav-item">
                                 <a class="nav-link" data-bs-toggle="tab" href="#signals">Signals</a>
                             </li>
+                            <li class="nav-item">
+                                <a class="nav-link" data-bs-toggle="tab" href="#backtest">Backtest</a>
+                            </li>
                         </ul>
                         <div class="tab-content mt-3">
                             <div class="tab-pane active" id="positions">
@@ -137,6 +140,68 @@
                             <div class="tab-pane" id="signals">
                                 <div id="signalsContainer">
                                     <p class="text-muted text-center">No active signals</p>
+                                </div>
+                            </div>
+                            <div class="tab-pane" id="backtest">
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <h6>Historical Backtesting</h6>
+                                        <form id="backtestForm">
+                                            <div class="mb-2">
+                                                <label class="form-label">Symbol</label>
+                                                <select class="form-select form-select-sm" id="backtestSymbol">
+                                                    <option value="EURUSD=X">EURUSD</option>
+                                                    <option value="GBPUSD=X">GBPUSD</option>
+                                                    <option value="BTC-USD">BTCUSD</option>
+                                                    <option value="SPY">SPY</option>
+                                                </select>
+                                            </div>
+                                            <div class="row">
+                                                <div class="col-md-6 mb-2">
+                                                    <label class="form-label">Start Date</label>
+                                                    <input type="date" class="form-control form-control-sm" id="backtestStartDate">
+                                                </div>
+                                                <div class="col-md-6 mb-2">
+                                                    <label class="form-label">End Date</label>
+                                                    <input type="date" class="form-control form-control-sm" id="backtestEndDate">
+                                                </div>
+                                            </div>
+                                            <div class="mb-2">
+                                                <label class="form-label">Strategies</label>
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" id="trendFollowing" value="trend_following" checked>
+                                                    <label class="form-check-label" for="trendFollowing">Trend Following</label>
+                                                </div>
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" id="meanReversion" value="mean_reversion" checked>
+                                                    <label class="form-check-label" for="meanReversion">Mean Reversion</label>
+                                                </div>
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" id="momentum" value="momentum">
+                                                    <label class="form-check-label" for="momentum">Momentum</label>
+                                                </div>
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" id="breakout" value="breakout">
+                                                    <label class="form-check-label" for="breakout">Breakout</label>
+                                                </div>
+                                            </div>
+                                            <button type="button" class="btn btn-primary btn-sm" onclick="runBacktest()">Run Backtest</button>
+                                        </form>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div id="backtestResults" style="display: none;">
+                                            <h6>Results</h6>
+                                            <div id="backtestResultsContent"></div>
+                                        </div>
+                                        <div id="backtestLoading" style="display: none;">
+                                            <div class="text-center">
+                                                <div class="spinner-border" role="status">
+                                                    <span class="visually-hidden">Loading...</span>
+                                                </div>
+                                                <p>Running backtest...</p>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -344,7 +409,16 @@
                         renderOrders(data.data.orders || []);
                     }
                 })
-                .catch(error => console.error('Error loading positions:', error));
+                .catch(error => {
+                    console.error('Error loading positions:', error);
+                    // Set default values on error
+                    updateStatusBar({
+                        active_positions: 0,
+                        pending_orders: 0,
+                        unrealized_profit: 0,
+                        daily_stats: { profit_today: 0 }
+                    });
+                });
         }
         
         function updateStatusBar(data) {
@@ -671,6 +745,121 @@
         function refreshMarkets() {
             loadMarkets();
         }
+        
+        function runBacktest() {
+            const symbol = document.getElementById('backtestSymbol').value;
+            const startDate = document.getElementById('backtestStartDate').value;
+            const endDate = document.getElementById('backtestEndDate').value;
+            
+            if (!startDate || !endDate) {
+                alert('Please select start and end dates');
+                return;
+            }
+            
+            // Get selected strategies
+            const strategies = [];
+            if (document.getElementById('trendFollowing').checked) strategies.push('trend_following');
+            if (document.getElementById('meanReversion').checked) strategies.push('mean_reversion');
+            if (document.getElementById('momentum').checked) strategies.push('momentum');
+            if (document.getElementById('breakout').checked) strategies.push('breakout');
+            
+            if (strategies.length === 0) {
+                alert('Please select at least one strategy');
+                return;
+            }
+            
+            // Show loading
+            document.getElementById('backtestLoading').style.display = 'block';
+            document.getElementById('backtestResults').style.display = 'none';
+            
+            fetch('/api/mt5/backtest', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    symbol: symbol,
+                    start_date: startDate,
+                    end_date: endDate,
+                    strategies: strategies,
+                    interval: '1h'
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('backtestLoading').style.display = 'none';
+                
+                if (data.success) {
+                    displayBacktestResults(data.results);
+                    document.getElementById('backtestResults').style.display = 'block';
+                } else {
+                    alert('Backtest failed: ' + data.error);
+                }
+            })
+            .catch(error => {
+                document.getElementById('backtestLoading').style.display = 'none';
+                console.error('Error running backtest:', error);
+                alert('Error running backtest');
+            });
+        }
+        
+        function displayBacktestResults(results) {
+            const container = document.getElementById('backtestResultsContent');
+            let html = '';
+            
+            for (const [strategy, result] of Object.entries(results)) {
+                const returnClass = result.total_return >= 0 ? 'text-success' : 'text-danger';
+                const winRateClass = result.win_rate >= 60 ? 'text-success' : result.win_rate >= 40 ? 'text-warning' : 'text-danger';
+                
+                html += `
+                    <div class="card mb-2">
+                        <div class="card-body py-2">
+                            <h6 class="card-title">${result.strategy_name}</h6>
+                            <small>
+                                <div class="row text-center">
+                                    <div class="col-6">
+                                        <strong class="${returnClass}">
+                                            ${result.total_return_pct >= 0 ? '+' : ''}${result.total_return_pct.toFixed(2)}%
+                                        </strong><br>
+                                        <small>Return</small>
+                                    </div>
+                                    <div class="col-6">
+                                        <strong class="${winRateClass}">
+                                            ${result.win_rate.toFixed(1)}%
+                                        </strong><br>
+                                        <small>Win Rate</small>
+                                    </div>
+                                </div>
+                                <div class="row text-center mt-2">
+                                    <div class="col-4">
+                                        <strong>${result.total_trades}</strong><br>
+                                        <small>Trades</small>
+                                    </div>
+                                    <div class="col-4">
+                                        <strong>${result.sharpe_ratio.toFixed(2)}</strong><br>
+                                        <small>Sharpe</small>
+                                    </div>
+                                    <div class="col-4">
+                                        <strong>${result.max_drawdown_pct.toFixed(2)}%</strong><br>
+                                        <small>Max DD</small>
+                                    </div>
+                                </div>
+                            </small>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            container.innerHTML = html;
+        }
+        
+        // Set default dates
+        document.addEventListener('DOMContentLoaded', function() {
+            const endDate = new Date();
+            const startDate = new Date();
+            startDate.setMonth(startDate.getMonth() - 3); // 3 months ago
+            
+            document.getElementById('backtestEndDate').value = endDate.toISOString().split('T')[0];
+            document.getElementById('backtestStartDate').value = startDate.toISOString().split('T')[0];
+        });
     </script>
 </body>
 </html>

@@ -15,6 +15,8 @@ from strategy_analyzer import StrategyAnalyzer
 try:
     from strategy_collection import AdvancedStrategyCollection
     from mt5_integration import MT5TradingEngine, RealTimeDataManager
+    from signal_generator import RealTimeSignalGenerator
+    from historical_backtester import HistoricalBacktester
     MT5_AVAILABLE = True
 except ImportError as e:
     print(f"MT5 integration not available: {e}")
@@ -50,10 +52,14 @@ class MLTradingEngine:
             self.mt5_engine = MT5TradingEngine()
             self.real_time_manager = RealTimeDataManager(self.mt5_engine)
             self.advanced_strategies = AdvancedStrategyCollection()
+            self.signal_generator = RealTimeSignalGenerator()
+            self.backtester = HistoricalBacktester()
         else:
             self.mt5_engine = None
             self.real_time_manager = None
             self.advanced_strategies = None
+            self.signal_generator = None
+            self.backtester = None
         
         # Shared data paths
         self.signals_path = 'shared/signals.json'
@@ -100,7 +106,29 @@ class MLTradingEngine:
             # 7. Update performance metrics
             self.update_performance_metrics(risk_adjusted_signals, market_data)
             
-            # 8. Advanced MT5 integration if available
+            # 8. Real-time signal generation
+            if self.signal_generator:
+                logger.info("Generating real-time market signals...")
+                try:
+                    # Get active symbols
+                    active_symbols = []
+                    if self.mt5_engine:
+                        active_symbols = [settings.symbol for symbol, settings in 
+                                        self.mt5_engine.market_settings.items() if settings.enabled]
+                    else:
+                        # Default symbols
+                        active_symbols = ['EURUSD=X', 'GBPUSD=X', 'BTC-USD', 'SPY']
+                    
+                    # Generate real-time signals
+                    real_time_signals = self.signal_generator.generate_signals(active_symbols)
+                    self.signal_generator.save_signals_to_file(real_time_signals)
+                    
+                    logger.info(f"Generated {len(real_time_signals)} real-time signals")
+                    
+                except Exception as e:
+                    logger.error(f"Error in real-time signal generation: {e}")
+            
+            # 9. Advanced MT5 integration if available
             if self.mt5_engine:
                 logger.info("Running MT5 trading cycle...")
                 try:

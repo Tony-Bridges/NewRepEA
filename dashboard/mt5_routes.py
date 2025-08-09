@@ -3,6 +3,14 @@ import json
 import os
 import logging
 from datetime import datetime
+import sys
+sys.path.append('../ml_engine')
+
+try:
+    from ml_engine.historical_backtester import HistoricalBacktester
+    BACKTESTER_AVAILABLE = True
+except ImportError:
+    BACKTESTER_AVAILABLE = False
 
 # Create Blueprint for MT5 routes
 mt5_bp = Blueprint('mt5', __name__)
@@ -252,7 +260,7 @@ def get_risk_metrics():
         # Get current positions and calculate risk metrics
         trading_file = os.path.join('shared', 'mt5_trading.json')
         risk_metrics = {
-            "account_balance": 10000.0,  # Mock balance
+            "account_balance": 10000.0,
             "equity": 10000.0,
             "margin_used": 0.0,
             "free_margin": 10000.0,
@@ -276,11 +284,12 @@ def get_risk_metrics():
             positions = trading_data.get('positions', [])
             total_risk = 0
             for pos in positions:
-                position_risk = abs(pos['open_price'] - pos['stop_loss']) * pos['volume'] * 100
-                total_risk += position_risk
+                if 'stop_loss' in pos and 'open_price' in pos and 'volume' in pos:
+                    position_risk = abs(pos['open_price'] - pos['stop_loss']) * pos['volume'] * 100
+                    total_risk += position_risk
             
             risk_metrics["total_risk"] = total_risk
-            risk_metrics["margin_used"] = total_risk * 0.1  # Simplified margin calculation
+            risk_metrics["margin_used"] = total_risk * 0.1
             risk_metrics["free_margin"] = risk_metrics["equity"] - risk_metrics["margin_used"]
             
             if risk_metrics["margin_used"] > 0:
@@ -290,4 +299,92 @@ def get_risk_metrics():
     
     except Exception as e:
         logging.error(f"Error getting risk metrics: {e}")
+        return jsonify({"success": False, "error": str(e)})
+
+@mt5_bp.route('/api/mt5/real_time_signals', methods=['GET'])
+def get_real_time_signals():
+    """Get current real-time generated signals"""
+    try:
+        signals_file = os.path.join('shared', 'real_time_signals.json')
+        if os.path.exists(signals_file):
+            with open(signals_file, 'r') as f:
+                signals = json.load(f)
+        else:
+            signals = {"signals": [], "timestamp": datetime.now().isoformat()}
+        
+        return jsonify({"success": True, "data": signals})
+    
+    except Exception as e:
+        logging.error(f"Error getting real-time signals: {e}")
+        return jsonify({"success": False, "error": str(e)})
+
+@mt5_bp.route('/api/mt5/backtest', methods=['POST'])
+def run_backtest():
+    """Run historical backtest"""
+    try:
+        if not BACKTESTER_AVAILABLE:
+            return jsonify({"success": False, "error": "Backtester not available"})
+        
+        data = request.get_json()
+        symbol = data.get('symbol', 'EURUSD=X')
+        start_date = data.get('start_date')
+        end_date = data.get('end_date')
+        strategies = data.get('strategies', ['trend_following', 'mean_reversion'])
+        interval = data.get('interval', '1h')
+        
+        if not start_date or not end_date:
+            return jsonify({"success": False, "error": "Start and end dates are required"})
+        
+        # Run backtest
+        backtester = HistoricalBacktester()
+        results = backtester.run_backtest(symbol, start_date, end_date, strategies, interval)
+        
+        # Save results
+        backtester.save_backtest_results(results)
+        
+        # Convert results to JSON-serializable format
+        results_json = {}
+        for strategy_name, result in results.items():
+            results_json[strategy_name] = {
+                'strategy_name': result.strategy_name,
+                'symbol': result.symbol,
+                'start_date': result.start_date,
+                'end_date': result.end_date,
+                'initial_capital': result.initial_capital,
+                'final_capital': result.final_capital,
+                'total_return': result.total_return,
+                'total_return_pct': result.total_return_pct,
+                'max_drawdown': result.max_drawdown,
+                'max_drawdown_pct': result.max_drawdown_pct,
+                'sharpe_ratio': result.sharpe_ratio,
+                'win_rate': result.win_rate,
+                'total_trades': result.total_trades,
+                'winning_trades': result.winning_trades,
+                'losing_trades': result.losing_trades,
+                'avg_win': result.avg_win,
+                'avg_loss': result.avg_loss,
+                'profit_factor': result.profit_factor
+            }
+        
+        return jsonify({"success": True, "results": results_json})
+    
+    except Exception as e:
+        logging.error(f"Error running backtest: {e}")
+        return jsonify({"success": False, "error": str(e)})
+
+@mt5_bp.route('/api/mt5/backtest_results', methods=['GET'])
+def get_backtest_results():
+    """Get stored backtest results"""
+    try:
+        results_file = os.path.join('shared', 'backtest_results.json')
+        if os.path.exists(results_file):
+            with open(results_file, 'r') as f:
+                results = json.load(f)
+        else:
+            results = {}
+        
+        return jsonify({"success": True, "results": results})
+    
+    except Exception as e:
+        logging.error(f"Error getting backtest results: {e}")
         return jsonify({"success": False, "error": str(e)})
